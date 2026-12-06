@@ -18,6 +18,10 @@ buildGo127Module (finalAttrs: {
 
   vendorHash = "sha256-ZCCh+eE8SqT/0kKlUeLQOXXGU/pfESpTpnHuQEu2cZI=";
 
+  patches = [
+    ./cmd-exit.patch
+  ];
+
   ldflags = [
     "-s"
     "-w"
