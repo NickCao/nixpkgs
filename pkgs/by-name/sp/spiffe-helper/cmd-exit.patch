@@ -1,0 +1,39 @@
+diff --git a/pkg/sidecar/sidecar.go b/pkg/sidecar/sidecar.go
+index 59c9c39..1b81abc 100644
+--- a/pkg/sidecar/sidecar.go
++++ b/pkg/sidecar/sidecar.go
+@@ -13,6 +13,7 @@ import (
+ 	"strconv"
+ 	"strings"
+ 	"sync"
++	"syscall"
+ 	"time"
+ 
+ 	"github.com/spiffe/go-spiffe/v2/bundle/jwtbundle"
+@@ -110,7 +111,6 @@ func New(config *Config) (*Sidecar, error) {
+ 		// Initialize hooks with noop functions
+ 		hooks: hooks{
+ 			certReady:        func(*workloadapi.X509Context) {},
+-			cmdExit:          func(os.ProcessState) {},
+ 			pidFileSignalled: func(int, error) {},
+ 		},
+ 	}
+@@ -390,6 +390,18 @@ func (s *Sidecar) checkProcessExit(cmd *exec.Cmd) {
+ 		s.config.Log.Errorf("error waiting for process exit: %v", err)
+ 	}
+ 
++	// Unit tests install cmdExit to observe the child's exit status.
++	if s.hooks.cmdExit == nil {
++		state := cmd.ProcessState
++		if state == nil {
++			os.Exit(1)
++		}
++		if status, ok := state.Sys().(syscall.WaitStatus); ok && status.Signaled() {
++			os.Exit(128 + int(status.Signal()))
++		}
++		os.Exit(state.ExitCode())
++	}
++
+ 	s.mu.Lock()
+ 	s.processRunning = false
+ 	s.mu.Unlock()
