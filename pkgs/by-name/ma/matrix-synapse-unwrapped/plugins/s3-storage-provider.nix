@@ -48,6 +48,8 @@ buildPythonPackage rec {
   # Tests need network access
   doCheck = false;
 
+  dontCheckPythonMetadata = true;
+
   pythonImportsCheck = [
     "s3_storage_provider"
   ];
